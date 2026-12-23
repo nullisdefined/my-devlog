@@ -61,7 +61,9 @@ import {
 } from "react-icons/si";
 import Image from "next/image";
 import ImageVerificationCaseStudy from "./_components/image-verification-case-study";
+import CircularDependencyCaseStudy from "./_components/circular-dependency-case-study";
 import WinstonCaseStudy from "./_components/winston-case-study";
+import SocketRecoveryCaseStudy from "./_components/socket-recovery-case-study";
 import EcsFargateCaseStudy from "./_components/ecs-fargate-case-study";
 import CloudArchitecture from "./_components/cloud-architecture";
 
@@ -187,34 +189,106 @@ const ImageModal = ({
 };
 
 // 프로젝트 상세 모달 컴포넌트
+function ProjectIssues({
+  issues,
+  selectedIndex,
+  onSelect,
+  expanded = false,
+}: {
+  issues: { problem: string; result?: string }[];
+  selectedIndex?: number;
+  onSelect: (index: number) => void;
+  expanded?: boolean;
+}) {
+  return (
+    <div className="space-y-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-lg font-semibold">
+          문제 해결
+          {!expanded && (
+            <span className="ml-2 text-sm font-normal text-muted-foreground">
+              {issues.length}건
+            </span>
+          )}
+        </h3>
+      </div>
+      <ul className="space-y-2">
+        {issues.map((issue, idx) => {
+          const isSelected = selectedIndex === idx;
+          return (
+            <li key={idx}>
+              <button
+                type="button"
+                onClick={() => onSelect(idx)}
+                aria-current={isSelected ? "true" : undefined}
+                className={`group w-full flex items-start gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--project-accent)] ${
+                  isSelected
+                    ? "border-[var(--project-accent)] bg-[color-mix(in_srgb,var(--project-accent)_10%,transparent)]"
+                    : "border-border/60 bg-muted/20 hover:border-border hover:bg-muted/40"
+                }`}
+              >
+                <span
+                  className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                    isSelected
+                      ? "bg-[var(--project-accent)] text-white"
+                      : "bg-[color-mix(in_srgb,var(--project-accent)_15%,transparent)] text-[var(--project-accent)]"
+                  }`}
+                >
+                  {idx + 1}
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[15px] font-semibold leading-snug">
+                    {issue.problem}
+                  </span>
+                  {issue.result && (
+                    <span className={`mt-1 block text-sm text-muted-foreground ${expanded ? "leading-relaxed" : "line-clamp-1"}`}>
+                      {issue.result}
+                    </span>
+                  )}
+                </span>
+                <ChevronRight
+                  className={`mt-0.5 h-5 w-5 flex-shrink-0 transition-transform group-hover:translate-x-0.5 ${
+                    isSelected
+                      ? "text-[var(--project-accent)]"
+                      : "text-muted-foreground"
+                  }`}
+                />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 const ProjectDetailModal = ({
   isOpen,
   onClose,
   project,
   latestPost,
+  initialIssue,
 }: {
+  initialIssue?: number;
   isOpen: boolean;
   onClose: () => void;
   project: any;
   latestPost: { title: string; url: string } | null;
 }) => {
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState("troubleshooting");
   const contentRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLDivElement>(null);
   // 문제 해결 상세 패널 상태
   const [detailIdx, setDetailIdx] = useState(0);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-  // 모달이 열릴 때마다 탭 초기화 (문제 해결 탭 우선)
   useEffect(() => {
     if (isOpen) {
-      setActiveTab(
-        project?.troubleshooting?.length > 0 ? "troubleshooting" : "overview",
-      );
-      setIsDetailOpen(false);
-      setDetailIdx(0);
+      setActiveTab(project?.troubleshooting?.length ? "troubleshooting" : "overview");
+      setIsDetailOpen(initialIssue !== undefined);
+      setDetailIdx(initialIssue ?? 0);
     }
-  }, [isOpen, project]);
+  }, [isOpen, initialIssue, project]);
 
   // 탭 변경 시 스크롤 위치를 최상단으로 이동
   useEffect(() => {
@@ -569,62 +643,11 @@ const ProjectDetailModal = ({
             )}
 
             {activeTab === "troubleshooting" && issues.length > 0 && (
-              <div className="space-y-4">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h3 className="text-lg font-semibold">
-                    문제 해결
-                    <span className="ml-2 text-sm font-normal text-muted-foreground">
-                      {issues.length}건
-                    </span>
-                  </h3>
-                </div>
-                <ul className="space-y-2">
-                  {issues.map((issue: any, idx: number) => {
-                    const isSelected = isDetailOpen && detailIdx === idx;
-                    return (
-                      <li key={idx}>
-                        <button
-                          type="button"
-                          onClick={() => openDetail(idx)}
-                          aria-current={isSelected ? "true" : undefined}
-                          className={`group w-full flex items-start gap-3 rounded-lg border p-4 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--project-accent)] ${
-                            isSelected
-                              ? "border-[var(--project-accent)] bg-[color-mix(in_srgb,var(--project-accent)_10%,transparent)]"
-                              : "border-border/60 bg-muted/20 hover:border-border hover:bg-muted/40"
-                          }`}
-                        >
-                          <span
-                            className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                              isSelected
-                                ? "bg-[var(--project-accent)] text-white"
-                                : "bg-[color-mix(in_srgb,var(--project-accent)_15%,transparent)] text-[var(--project-accent)]"
-                            }`}
-                          >
-                            {idx + 1}
-                          </span>
-                          <span className="flex-1 min-w-0">
-                            <span className="block text-[15px] font-semibold leading-snug">
-                              {issue.problem}
-                            </span>
-                            {issue.result && (
-                              <span className="mt-1 block text-sm text-muted-foreground line-clamp-1">
-                                {issue.result}
-                              </span>
-                            )}
-                          </span>
-                          <ChevronRight
-                            className={`mt-0.5 h-5 w-5 flex-shrink-0 transition-transform group-hover:translate-x-0.5 ${
-                              isSelected
-                                ? "text-[var(--project-accent)]"
-                                : "text-muted-foreground"
-                            }`}
-                          />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
+              <ProjectIssues
+                issues={issues}
+                selectedIndex={isDetailOpen ? detailIdx : undefined}
+                onSelect={openDetail}
+              />
             )}
           </div>
         </div>
@@ -739,20 +762,19 @@ const ProjectDetailModal = ({
   );
 };
 
-// 역할 뱃지 색상 (ProjectCard, CompactProjectCard 공용)
+// 역할 뱃지 색상 (FeaturedProject, CompactProjectCard 공용)
 const roleColorMap: { [key: string]: string } = {
   Backend: "bg-pink-100 text-pink-800 dark:bg-pink-900/50 dark:text-pink-300",
   FullStack:
     "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300",
 };
 
-// ProjectCard 컴포넌트
-const ProjectCard = ({
+const FeaturedProject = ({
   project,
-  onCardClick,
+  onOpen,
 }: {
   project: any;
-  onCardClick: (project: any) => void;
+  onOpen: (project: any, issueIndex?: number) => void;
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const cardTech = project.tech
@@ -777,166 +799,146 @@ const ProjectCard = ({
     roleColorMap[project.role as keyof typeof roleColorMap] ||
     "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200";
 
-  // 기간 계산 함수
-  const calculateDuration = (period: string, title: string) => {
-    if (title === "개발새발") return 0;
-
-    const match = period.match(
-      /(\d{2,4})\.(\d{2})\s*~\s*(\d{2,4})?\.?(\d{2})?/,
-    );
-    if (!match) return 0;
-
-    const startYear =
-      match[1].length === 2 ? parseInt("20" + match[1]) : parseInt(match[1]);
-    const startMonth = parseInt(match[2]);
-
-    let endYear, endMonth;
-    if (match[3]) {
-      endYear =
-        match[3].length === 2 ? parseInt("20" + match[3]) : parseInt(match[3]);
-      endMonth = parseInt(match[4]);
-    } else {
-      // 진행중인 프로젝트
-      const now = new Date();
-      endYear = now.getFullYear();
-      endMonth = now.getMonth() + 1;
-    }
-
-    const months = (endYear - startYear) * 12 + (endMonth - startMonth) + 1;
-    return months;
-  };
-
   return (
-    <div
-      className="bg-card rounded-lg shadow-md hover:shadow-xl hover:scale-[1.02] transition-all duration-300 flex flex-col h-full cursor-pointer relative group"
+    <article
+      className="grid items-start gap-8 lg:grid-cols-[2fr_3fr] lg:gap-12"
       style={{ "--project-accent": project.accentColor ?? "#2563eb" } as CSSProperties}
-      onClick={() => onCardClick(project)}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
     >
-      {project.image && (
-        <div className="relative w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center overflow-hidden flex-shrink-0 rounded-t-lg">
-          <div className="relative w-full">
-            <Image
-              src={project.image}
-              alt={project.title}
-              width={800}
-              height={600}
-              className={`w-full h-auto object-contain transition-all duration-300 ${isHovered ? "blur-[2px]" : ""}`}
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            />
-            {/* 호버 시 돋보기 아이콘 */}
-            <div
-              className={`absolute inset-0 bg-black/30 flex items-center justify-center transition-all duration-300 ${isHovered ? "opacity-100" : "opacity-0"}`}
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className={`h-16 w-16 text-white transition-all duration-300 ${isHovered ? "scale-100 opacity-100" : "scale-75 opacity-0"}`}
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
+      <div
+        className="bg-card rounded-lg shadow-md hover:shadow-xl hover:scale-[1.02] transition-all duration-300 flex flex-col min-w-0 relative group"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+      >
+        {project.image && (
+          <div className="relative w-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center overflow-hidden flex-shrink-0 rounded-t-lg">
+            <div className="relative w-full">
+              <Image
+                src={project.image}
+                alt={project.title}
+                width={2952}
+                height={1662}
+                className={`w-full h-auto object-contain transition-all duration-300 ${isHovered ? "blur-[2px]" : ""}`}
+                sizes="(min-width: 1024px) 440px, 100vw"
+              />
+              {/* 호버 시 돋보기 아이콘 */}
+              <div
+                className={`absolute inset-0 bg-black/30 flex items-center justify-center transition-all duration-300 ${isHovered ? "opacity-100" : "opacity-0"}`}
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                />
-              </svg>
-            </div>
-          </div>
-        </div>
-      )}
-      <div className="px-5 py-6 flex-1 flex flex-col relative">
-        {/* 프로젝트 제목 및 설명 */}
-        <div className="space-y-2">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-bold text-base lg:text-lg">
-                {project.title}
-              </h3>
-              {project.role && (
-                <span
-                  className={`text-xs font-semibold px-2 py-1 rounded-md ${roleColor}`}
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className={`h-16 w-16 text-white transition-all duration-300 ${isHovered ? "scale-100 opacity-100" : "scale-75 opacity-0"}`}
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
                 >
-                  {project.role}
-                </span>
-              )}
-              {project.teamSize && (
-                <span className="text-xs font-semibold px-2 py-1 rounded-md bg-muted text-muted-foreground">
-                  {project.teamSize === 1 ? "개인" : `${project.teamSize}인 팀`}
-                </span>
-              )}
-              <span className="text-xs font-semibold px-2 py-1 rounded-md bg-muted text-muted-foreground whitespace-nowrap">
-                {project.period}
-              </span>
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </div>
             </div>
-          </div>
-          <div className="space-y-0.5">
-            {/* 어떤 서비스인지 1줄 */}
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {project.oneLiner || project.description}
-            </p>
-          </div>
-        </div>
-
-        {/* 상세 모달과 동일한 문제해결 제목 표시 */}
-        {project.troubleshooting?.length > 0 && (
-          <div className="mt-6 space-y-3">
-            <h4 className="text-sm font-semibold">문제 해결</h4>
-            <ul className="list-disc space-y-3 pl-5 marker:text-[15px] marker:text-[var(--project-accent)]">
-              {project.troubleshooting.map(
-                (issue: { problem: string }, idx: number) => (
-                  <li
-                    key={idx}
-                    className="text-sm leading-snug"
-                  >
-                    <span>{issue.problem}</span>
-                  </li>
-                ),
-              )}
-            </ul>
           </div>
         )}
-
-        {/* 기술 스택 (카드 하단, 일부는 카드에서 숨김 — 상세 모달엔 전체 표시) */}
-        <div className="mt-auto pt-4">
-          <div className="flex flex-wrap gap-1.5">
-            {cardTech.map((tech: { names: string[]; icon: React.ReactElement }) => (
-              <Tooltip
-                key={tech.names.join(", ")}
-                content={tech.names.join(", ")}
-                compact
-              >
-                <span
-                  role="img"
-                  tabIndex={0}
-                  aria-label={tech.names.join(", ")}
-                  className="flex h-8 w-8 items-center justify-center rounded bg-muted/50 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--project-accent)]"
-                >
-                  <span aria-hidden="true">{tech.icon}</span>
+        <div className="px-5 py-6 flex-1 flex flex-col">
+          {/* 프로젝트 제목 및 설명 */}
+          <div className="space-y-2">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-bold text-base lg:text-lg">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(project)}
+                    aria-label={`${project.title} 문제 해결 보기`}
+                    className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-[var(--project-accent)]"
+                  >
+                    {project.title}
+                  </button>
+                </h3>
+                {project.role && (
+                  <span
+                    className={`text-xs font-semibold px-2 py-1 rounded-md ${roleColor}`}
+                  >
+                    {project.role}
+                  </span>
+                )}
+                {project.teamSize && (
+                  <span className="text-xs font-semibold px-2 py-1 rounded-md bg-muted text-muted-foreground">
+                    {project.teamSize === 1 ? "개인" : `${project.teamSize}인 팀`}
+                  </span>
+                )}
+                <span className="text-xs font-semibold px-2 py-1 rounded-md bg-muted text-muted-foreground whitespace-nowrap">
+                  {project.period}
                 </span>
-              </Tooltip>
-            ))}
+              </div>
+            </div>
+            <div className="space-y-0.5">
+              {/* 어떤 서비스인지 1줄 */}
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {project.oneLiner || project.description}
+              </p>
+            </div>
+          </div>
+
+          {project.responsibilities?.length > 0 && (
+            <div className="mt-6 space-y-3">
+              <h4 className="text-sm font-semibold">담당 업무</h4>
+              <ul className="list-disc space-y-3 pl-5 marker:text-[15px] marker:text-[var(--project-accent)]">
+                {project.responsibilities.map(({ title }: { title: string }) => (
+                  <li key={title} className="text-sm leading-snug">
+                    {title}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* 기술 스택 (카드 하단, 일부는 카드에서 숨김 — 상세 모달엔 전체 표시) */}
+          <div className="mt-auto pt-4">
+            <div className="flex flex-wrap gap-1.5">
+              {cardTech.map((tech: { names: string[]; icon: React.ReactElement }) => (
+                <Tooltip
+                  key={tech.names.join(", ")}
+                  content={tech.names.join(", ")}
+                  compact
+                >
+                  <span
+                    role="img"
+                    tabIndex={0}
+                    aria-label={tech.names.join(", ")}
+                    className="flex h-8 w-8 items-center justify-center rounded bg-muted/50 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--project-accent)]"
+                  >
+                    <span aria-hidden="true">{tech.icon}</span>
+                  </span>
+                </Tooltip>
+              ))}
+            </div>
+          </div>
+
+          {/* 레포지토리 버튼 */}
+          <div className="relative pt-3 space-y-2">
+            <Button variant="outline" className="w-full text-sm" asChild>
+              <Link
+                href={project.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center"
+              >
+                <SiGithub className="mr-2 h-4 w-4" />
+                Repository
+              </Link>
+            </Button>
           </div>
         </div>
-
-        {/* 레포지토리 버튼 */}
-        <div className="pt-3 space-y-2">
-          <Button variant="outline" className="w-full text-sm" asChild>
-            <Link
-              href={project.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center"
-            >
-              <SiGithub className="mr-2 h-4 w-4" />
-              Repository
-            </Link>
-          </Button>
-        </div>
       </div>
-    </div>
+      <ProjectIssues
+        issues={project.troubleshooting}
+        onSelect={(index) => onOpen(project, index)}
+        expanded
+      />
+    </article>
   );
 };
 
@@ -989,7 +991,7 @@ export default function Home() {
     alt: "",
   });
   const [selectedProject, setSelectedProject] = useState<any>(null);
-  const [isProjectDetailOpen, setIsProjectDetailOpen] = useState(false);
+  const isProjectDetailOpen = selectedProject !== null;
   const [latestPost, setLatestPost] = useState<{
     title: string;
     url: string;
@@ -1046,14 +1048,12 @@ export default function Home() {
   };
 
   // 프로젝트 상세 모달 열기
-  const openProjectDetail = (project: any) => {
-    setSelectedProject(project);
-    setIsProjectDetailOpen(true);
+  const openProjectDetail = (project: any, issueIndex?: number) => {
+    setSelectedProject({ project, issueIndex });
   };
 
   // 프로젝트 상세 모달 닫기
   const closeProjectDetail = () => {
-    setIsProjectDetailOpen(false);
     setSelectedProject(null);
   };
 
@@ -1976,41 +1976,34 @@ export default function Home() {
           caseStudy: <WinstonCaseStudy />,
         },
         {
-          problem: "ECS EC2 환경의 배포 자원 관리 부담과 불필요한 NAT Gateway 비용",
+          problem: "ECS 롤링 배포 중 태스크 배치 용량 부족과 Fargate 전환",
           cause:
-            "롤링 배포 시 기존 Task와 신규 Task를 함께 실행할 EC2 자원이 부족했고, 트래픽이 적은 개발 환경에서도 NAT Gateway의 시간당 요금이 발생했습니다.",
+            "프리티어 EC2 호스트에 기존 태스크와 신규 태스크를 동시에 실행할 용량이 부족해 롤링 배포가 지연되거나 실패했습니다.",
           solution:
-            "ECS 실행 환경을 Fargate로 전환하고, 필요한 AWS 서비스에 대한 VPC Endpoint를 구성해 해당 통신에 사용하던 NAT Gateway를 제거했습니다.",
+            "Fargate Spot으로 전환하고 태스크별 CPU와 메모리를 지정한 뒤 ALB가 태스크 사설 IP로 요청을 전달하도록 변경했습니다.",
           result:
-            "ECS 실행 환경을 Fargate로 전환해 배포 자원 관리 부담을 줄이고, VPC Endpoint를 구성해 NAT Gateway의 상시 비용을 제거했습니다.",
+            "롤링 배포 전략을 유지하면서 신규 태스크를 위해 EC2 호스트의 여유 용량을 직접 확보할 필요가 없어졌습니다.",
           caseStudy: <EcsFargateCaseStudy />,
         },
         {
-          problem: "NestJS 모듈 간 순환 의존성",
+          problem: "forwardRef()로 가려진 NestJS 모듈 간 순환 의존성",
           cause:
-            "PostsModule과 LikesModule이 서로 import하면서 Nest DI 해석 오류가 발생했습니다.",
+            "모듈 초기화 오류를 forwardRef()로 우회하면서 사용하지 않는 모듈 참조와 생성자 주입이 남아 있었습니다.",
           solution:
-            "forwardRef()를 적용해 순환 의존성을 지연 해석하도록 구조를 조정했습니다.",
+            "AppModule 통합 테스트를 먼저 작성하고, 미사용 의존성을 제거한 뒤 LikesModule에 Post Repository를 직접 등록했습니다.",
           result:
-            "모듈 초기화가 정상적으로 수행되고 의존성 구조가 명확해졌습니다.",
+            "불필요한 모듈 참조와 주입을 없애고 LikesModule에 Post Repository를 직접 등록하여 모듈 간 순환 12개를 해소하고 forwardRef() 19개를 모두 제거했습니다.",
+          caseStudy: <CircularDependencyCaseStudy />,
         },
         {
-          problem: "ECS 배포 시 다운타임 발생",
+          problem: "Socket.IO 연결 단절에 대응하는 자동 재접속 및 채팅방 복구",
           cause:
-            "블루-그린 또는 롤링 전략 없이 태스크를 교체하여 헬스 체크 실패 시 서비스 중단이 발생했습니다.",
+            "모바일 네트워크 전환으로 연결이 끊기면 새 소켓에 기존 채팅방 참여 상태가 이어지지 않아 실시간 메시지를 받을 수 없었습니다.",
           solution:
-            "ALB 헬스 체크 설정을 최적화하고 ECS 서비스의 롤링 업데이트 정책을 적용했습니다.",
+            "iOS에서 지수 백오프로 재접속하고, 서버에서 JWT 검증 후 새 소켓을 사용자가 참여 중인 활성 채팅방에 최대 100개까지 등록했습니다.",
           result:
-            "무중단 배포가 가능해졌으며 서비스 가용성이 99.9% 이상으로 유지되었습니다.",
-        },
-        {
-          problem: "Socket.IO 연결 유지 불안정",
-          cause:
-            "ALB Idle Timeout(60초)이 Socket.IO 연결 유지 시간보다 짧아 주기적으로 연결이 끊겼습니다.",
-          solution:
-            "ALB Idle Timeout을 300초로 조정하고, 클라이언트 pingInterval/pingTimeout을 재설정했습니다.",
-          result:
-            "Socket 연결 안정성이 대폭 개선되었고 재연결 빈도가 약 90% 감소했습니다.",
+            "재접속 시 서버가 채팅방 참여 상태를 자동으로 복구하여 채팅방별 입장 요청 없이 새 메시지를 실시간으로 받을 수 있도록 개선했습니다.",
+          caseStudy: <SocketRecoveryCaseStudy />,
         },
       ],
       tech: [
@@ -2394,7 +2387,8 @@ export default function Home() {
       <ProjectDetailModal
         isOpen={isProjectDetailOpen}
         onClose={closeProjectDetail}
-        project={selectedProject}
+        project={selectedProject?.project}
+        initialIssue={selectedProject?.issueIndex}
         latestPost={latestPost}
       />
 
@@ -3180,14 +3174,14 @@ export default function Home() {
             </div>
 
             {/* 내용 보완이 완료된 프로젝트만 표시하고 나머지 데이터는 유지 */}
-            <div className="w-full max-w-[480px] mx-auto grid grid-cols-1 gap-6">
+            <div className="mx-auto w-full max-w-6xl">
               {projects
                 .filter((project) => project.title === "한땀한땀")
-                .map((project, index) => (
-                  <ProjectCard
-                    key={index}
+                .map((project) => (
+                  <FeaturedProject
+                    key={project.title}
                     project={project}
-                    onCardClick={openProjectDetail}
+                    onOpen={openProjectDetail}
                   />
                 ))}
             </div>
