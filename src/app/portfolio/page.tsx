@@ -1142,7 +1142,7 @@ export default function Home() {
           name: "PostgreSQL",
           icon: <SiPostgresql className="h-4 w-4" />,
           description:
-            "주력 RDB로 사용하며, 인덱스 구조 조정과 쿼리 최적화로 성능을 개선한 경험이 있습니다.",
+            "TypeORM으로 엔티티와 관계를 설계하고 서비스 API를 개발할 수 있습니다.",
         },
       ],
     },
@@ -1205,7 +1205,7 @@ export default function Home() {
           name: "Amazon ECS",
           icon: <SiAmazonecs className="h-4 w-4" />,
           description:
-            "ECS EC2에서 Fargate로 전환하며 VPC Endpoint 기반 아키텍처로 운영 비용을 절감한 경험이 있습니다.",
+            "ECS 실행 환경을 EC2에서 Fargate로 전환해, 롤링 배포 중 신규 태스크를 배치할 용량이 부족하던 문제를 해결한 경험이 있습니다.",
         },
         {
           name: "Amazon RDS",
